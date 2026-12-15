@@ -5,9 +5,9 @@ import AdminEmailLogin from "@/components/AdminEmailLogin";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Apple, CreditCard, Globe2, ImagePlus, KeyRound, LayoutDashboard, Laptop, Mail, MessageSquareQuote, Pencil, Save, Settings, ShieldCheck, Trash2, Upload, Video, X } from "lucide-react";
+import { Activity, Apple, CreditCard, Globe2, ImagePlus, KeyRound, LayoutDashboard, Laptop, Mail, MessageSquareQuote, Pencil, Save, Settings, ShieldCheck, Trash2, Upload, Video, X } from "lucide-react";
 
-type Tab = "overview" | "content" | "covers" | "work" | "testimonials" | "leads" | "payments" | "settings";
+type Tab = "overview" | "content" | "covers" | "work" | "testimonials" | "leads" | "payments" | "behavior" | "settings";
 type SettingsForm = { moyasarTestPublishableKey: string; moyasarTestSecretKey: string; moyasarTestWebhookSecret: string; brandName: string; officialDomain: string; businessEmail: string; freelanceLicenseNumber: string; businessCenterNumber: string; whatsappNumber: string; instagramUrl: string; linkedinUrl: string; tiktokUrl: string; senderName: string; dnsRecords: string; applePayAssociation: string; resendApiKey: string; moyasarPublishableKey: string; moyasarSecretKey: string; moyasarWebhookSecret: string; mode: "test" | "live"; smtpHost: string; smtpPort: string; smtpUser: string; smtpPassword: string };
 const emptySettings: SettingsForm = { moyasarTestPublishableKey: "", moyasarTestSecretKey: "", moyasarTestWebhookSecret: "", brandName: "سَفَر", officialDomain: "", businessEmail: "", freelanceLicenseNumber: "", businessCenterNumber: "", whatsappNumber: "", instagramUrl: "", linkedinUrl: "", tiktokUrl: "", senderName: "", dnsRecords: "", applePayAssociation: "", resendApiKey: "", moyasarPublishableKey: "", moyasarSecretKey: "", moyasarWebhookSecret: "", mode: "test", smtpHost: "", smtpPort: "", smtpUser: "", smtpPassword: "" };
 const emptyWork = { title: "", titleEn: "", description: "", descriptionEn: "", category: "موشن", categoryEn: "", mediaType: "video" as "image" | "video" | "link", mediaUrl: "", thumbnailUrl: "", projectUrl: "", tags: [] as string[], tagsEn: [] as string[], sideLabel: "", sideLabelEn: "", gallery: [] as string[], isPublished: true, sortOrder: 0 };
@@ -23,6 +23,8 @@ export default function Admin() {
   const pendingEmail = useRef<{ email: string; name: string; service: string; amount: string; template: string } | null>(null);
   const utils = trpc.useUtils();
   const dashboard = trpc.admin.dashboard.useQuery(undefined, { enabled: Boolean(isApprovedAdmin) });
+  const [behaviorDays, setBehaviorDays] = useState(30);
+  const behavior = trpc.admin.behavior.useQuery({ days: behaviorDays }, { enabled: Boolean(isApprovedAdmin) });
   const integrationData = trpc.admin.integrationSettings.useQuery(undefined, { enabled: Boolean(isApprovedAdmin) });
   const integrationChecks = trpc.admin.checkIntegrations.useQuery(undefined, { enabled: Boolean(isApprovedAdmin), refetchOnWindowFocus: false });
   const saveContent = trpc.admin.saveContent.useMutation({ onSuccess: refresh, onError: (e) => toast.error(e.message) });
@@ -62,7 +64,7 @@ export default function Admin() {
   if (loading) return <div className="min-h-screen bg-[#fff5df]" />;
   if (!isApprovedAdmin) return deviceRegistered ? <AdminEmailLogin /> : <NotFound />;
 
-  const nav = [{ id: "overview", label: "نظرة عامة", icon: LayoutDashboard }, { id: "content", label: "نصوص الصفحة", icon: Pencil }, { id: "covers", label: "صور الخدمات", icon: Pencil }, { id: "work", label: "الأعمال", icon: ImagePlus }, { id: "testimonials", label: "التقييمات", icon: MessageSquareQuote }, { id: "leads", label: `طلبات التواصل${newLeads ? ` (${newLeads})` : ""}`, icon: MessageSquareQuote }, { id: "payments", label: "طلبات الدفع", icon: CreditCard }, { id: "settings", label: "الإعدادات والتكاملات", icon: Settings }];
+  const nav = [{ id: "overview", label: "نظرة عامة", icon: LayoutDashboard }, { id: "content", label: "نصوص الصفحة", icon: Pencil }, { id: "covers", label: "صور الخدمات", icon: Pencil }, { id: "work", label: "الأعمال", icon: ImagePlus }, { id: "testimonials", label: "التقييمات", icon: MessageSquareQuote }, { id: "leads", label: `طلبات التواصل${newLeads ? ` (${newLeads})` : ""}`, icon: MessageSquareQuote }, { id: "payments", label: "طلبات الدفع", icon: CreditCard }, { id: "behavior", label: "سلوك العملاء", icon: Activity }, { id: "settings", label: "الإعدادات والتكاملات", icon: Settings }];
   const submitWork = (event: React.FormEvent) => { event.preventDefault(); const payload = { ...workForm, thumbnailUrl: workForm.thumbnailUrl || null, projectUrl: workForm.projectUrl || null, description: workForm.description || null, tags: workForm.tags ?? [], tagsEn: workForm.tagsEn ?? [], sideLabel: workForm.sideLabel || null, sideLabelEn: workForm.sideLabelEn || null, gallery: workForm.gallery ?? [] }; if (workForm.id) updateWork.mutate(payload); else createWork.mutate(payload); };
   const submitTestimonial = (event: React.FormEvent) => { event.preventDefault(); const payload = { ...testimonialForm, company: testimonialForm.company || null, avatarUrl: testimonialForm.avatarUrl || null }; if (testimonialForm.id) updateTestimonial.mutate(payload); else createTestimonial.mutate(payload); };
   const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; if (file) uploadMedia.upload(file); event.target.value = ""; };
@@ -80,10 +82,55 @@ export default function Admin() {
         {tab === "leads" && <LeadsPanel leads={leads} onStatus={(id: number, status: "new" | "contacted" | "closed") => updateLead.mutate({ id, status })} onContractTest={(lead: any, template: string, attachmentUrl?: string) => sendContractTest(lead, template, attachmentUrl)} onPayment={(lead: any, template: string, service: string, amount: string) => { pendingEmail.current = { email: lead.email, name: lead.name, service, amount, template }; createPayment.mutate({ name: lead.name, email: lead.email, phone: lead.phone || undefined, service, description: lead.message || undefined, amount: Math.round(Number(amount) * 100) }); }} creating={createPayment.isPending} />}
         {tab === "payments" && <PaymentsPanel payments={payments} leads={leads} onSendLink={(item: any, template: string) => sendPaymentLink.mutate({ to: item.email, subject: `رابط الدفع — ${item.service}`, template, values: { name: item.name, email: item.email, service: item.service, amount: (item.amount / 100).toFixed(2), link: `${window.location.origin}/pay/${item.publicToken}` } })} sendingLink={sendPaymentLink.isPending} onCreate={(input: any, emailData: any) => { pendingEmail.current = emailData; createPayment.mutate(input); }} creating={createPayment.isPending} onContractTest={(lead: any, template: string, attachmentUrl?: string) => sendContractTest(lead, template, attachmentUrl)} onLeadStatus={(id: number, status: "new" | "contacted" | "closed") => updateLead.mutate({ id, status })} onStatus={(id: number, status: "pending" | "paid" | "failed" | "expired") => updatePayment.mutate({ id, status })} />}
         {tab === "settings" && <SettingsPanel form={settingsForm} setForm={setSettingsForm} current={integrationData.data} checks={integrationChecks.data} saving={saveSettings.isPending} testing={testEmail.isPending} onTestEmail={() => testEmail.mutate()} onSave={(event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); saveSettings.mutate({ ...settingsForm, smtpPort: settingsForm.smtpPort ? Number(settingsForm.smtpPort) : null }); }} />}
+        {tab === "behavior" && <BehaviorPanel data={behavior.data} loading={behavior.isLoading} days={behaviorDays} onDays={setBehaviorDays} />}
         {tab === "settings" && <DevicesPanel />}
       </main>
     </div>
   </div>;
+}
+
+function BehaviorPanel({ data, loading, days, onDays }: { data: any; loading: boolean; days: number; onDays: (days: number) => void }) {
+  if (loading || !data) return <section className="rounded-3xl bg-white p-6 shadow-sm">جارٍ تحميل البيانات…</section>;
+  const maxDaily = Math.max(1, ...data.daily.map((row: any) => Number(row.views)));
+  const mobile = Number(data.devices.find((row: any) => row.device === "mobile")?.visitors ?? 0);
+  const desktop = Number(data.devices.find((row: any) => row.device === "desktop")?.visitors ?? 0);
+  const ranked = (title: string, rows: { name: string; count?: number; label?: string }[]) => (
+    <div className="rounded-3xl bg-white p-6 shadow-sm">
+      <h3 className="mb-4 font-black">{title}</h3>
+      {rows.length === 0 ? <p className="text-sm text-slate-500">لا توجد بيانات بعد</p> : (
+        <ul className="space-y-2">{rows.map((row) => <li key={row.name} className="flex items-center justify-between gap-3 text-sm"><span dir="ltr" className="truncate">{row.name}</span><strong>{row.label ?? row.count}</strong></li>)}</ul>
+      )}
+    </div>
+  );
+  return (
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="text-2xl font-black">سلوك العملاء</h2><p className="mt-1 text-sm text-slate-500">إحصائيات الموقع من تسجيلاتنا نحن، بدون أي خدمة خارجية. لا نحفظ بيانات شخصية، والزائر يُحسب بتجزئة مشفّرة تتغير كل يوم.</p></div>
+        <select className={inputClass} value={days} onChange={(e) => onDays(Number(e.target.value))}><option value={7}>آخر 7 أيام</option><option value={30}>آخر 30 يوم</option><option value={90}>آخر 90 يوم</option></select>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <Stat label="المشاهدات" value={Number(data.totals.views)} color="bg-[#b9e4dc]" />
+        <Stat label="الزوار" value={Number(data.totals.visitors)} color="bg-[#ffe49d]" />
+        <Stat label="الجلسات" value={Number(data.totals.sessions)} color="bg-[#d8d0f4]" />
+        <Stat label="من الجوال" value={mobile} color="bg-[#fff5df]" />
+        <Stat label="من الكمبيوتر" value={desktop} color="bg-[#fff5df]" />
+      </div>
+      <div className="rounded-3xl bg-white p-6 shadow-sm">
+        <h3 className="mb-4 font-black">المشاهدات يومياً</h3>
+        {data.daily.length === 0 ? <p className="text-sm text-slate-500">لا توجد بيانات بعد</p> : (
+          <div className="flex h-40 items-end gap-1">{data.daily.map((row: any) => <div key={row.day} title={`${row.day}: ${row.views} مشاهدة، ${row.visitors} زائر`} className="flex-1 rounded-t-md bg-[#0d2b52]" style={{ height: `${Math.max(4, (Number(row.views) / maxDaily) * 100)}%` }} />)}</div>
+        )}
+      </div>
+      <div className="grid gap-5 xl:grid-cols-2">
+        {ranked("أكثر الصفحات زيارة", data.pages)}
+        {ranked("الخدمات التي اختارها الزوار", data.picks)}
+        {ranked("الأعمال التي فتحها الزوار", data.opens)}
+        {ranked("ضغطات واتساب", data.clicks)}
+      </div>
+      {ranked("متوسط وقت البقاء في الصفحة", data.times.map((row: any) => ({ name: row.name, label: `${Math.round(Number(row.seconds))} ث (${row.samples})` })))}
+      <p className="text-xs text-slate-500">الأرقام تُحذف تلقائياً بعد 90 يوماً.</p>
+    </section>
+  );
 }
 
 function Stat({ label, value, color }: { label: string; value: number; color: string }) { return <div className={`rounded-3xl ${color} p-6 shadow-sm`}><div className="mb-8 text-sm opacity-70">{label}</div><div className="text-4xl font-black">{value}</div></div>; }

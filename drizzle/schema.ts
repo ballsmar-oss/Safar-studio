@@ -143,3 +143,17 @@ export const dailySources = sqliteTable("dailySources", {
   source: text("source").notNull(),
   visits: integer("visits").notNull().default(0),
 }, (table) => [primaryKey({ columns: [table.day, table.source] })]);
+
+// Visitor behaviour, one row per event: a page view, a service or work pick, a work opened, a click, or time spent on a page.
+// visitor is a salted hash of the day, IP and browser; session is a random id kept in the tab. Rows older than 90 days are removed.
+export const behaviorEvents = sqliteTable("behaviorEvents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  day: text("day").notNull(),
+  visitor: text("visitor").notNull(),
+  session: text("session").notNull(),
+  kind: text("kind").notNull(),
+  name: text("name").notNull(),
+  value: integer("value"),
+  device: text("device").notNull(),
+  createdAt: createdAt(),
+});

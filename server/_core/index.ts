@@ -9,6 +9,7 @@ import { seedIfEmpty } from "../seed";
 import { registerMoyasarWebhook } from "../moyasar-webhook";
 import { registerUploads } from "../uploads";
 import { registerVisitRoute } from "../visits";
+import { registerBehaviorRoute } from "../behavior";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 
@@ -34,6 +35,7 @@ async function startServer() {
 
   registerUploads(app);
   registerVisitRoute(app);
+  registerBehaviorRoute(app);
   registerAdminRoutes(app);
   registerMoyasarWebhook(app);
   app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));

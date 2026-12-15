@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Filter, MoveDown, Sparkles } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useLanguage } from "@/hooks/useLanguage";
+import { track } from "@/lib/behavior";
 import { StackCardBody, toStackWork } from "@/components/WorksStack";
 
 type FilterId = "all" | "motion" | "ai" | "identity" | "ui" | "web" | "social";
@@ -62,7 +63,7 @@ export default function Works() {
           <div className="works-grid-heading"><div><span className="works-count">{String(filteredWorks.length).padStart(2, "0")} {isArabic ? "مشروع" : "projects"}</span><h2>{isArabic ? activeOption.ar : activeOption.en}</h2></div><p>{isArabic ? "كل بطاقة تفتح العمل أو موقعه مباشرة." : "Open any card to view the work or its live link."}</p></div>
           {publicData.isLoading ? <div className="works-empty"><div className="works-empty-mark">…</div><h3>{isArabic ? "نجهز الأعمال" : "Loading the work"}</h3></div> : cards.length ? <div className="works-cards">{cards.map((item, index) => {
             const external = !(item.href ?? "").startsWith("/");
-            return <a key={item.id} className="wstack-card is-front" href={item.href} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}><StackCardBody item={item} brandLabel={isArabic ? "سَفَر" : "SAFAR"} isFront eager={index < 2} /></a>;
+            return <a key={item.id} className="wstack-card is-front" href={item.href} onClick={() => track("open", `work:${item.id}`)} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}><StackCardBody item={item} brandLabel={isArabic ? "سَفَر" : "SAFAR"} isFront eager={index < 2} /></a>;
           })}</div> : <div className="works-empty"><div className="works-empty-mark">✦</div><h3>{isArabic ? "ما فيه أعمال بهذا القسم حتى الآن" : "No work in this category yet"}</h3><p>{isArabic ? "جرّب قسمًا ثانيًا أو أضف مشروعًا من لوحة التحكم." : "Try another category or add a project from the admin dashboard."}</p></div>}
         </section>
       </main>

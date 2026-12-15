@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pickText } from "@/hooks/useLanguage";
 import { getVideoPoster } from "@/lib/video";
+import { track } from "@/lib/behavior";
 import "./works-stack.css";
 
 export type StackWork = { id: string | number; title: string; description: string; tags: string[]; image: string; href?: string; sideLabel?: string; gallery?: string[] };
@@ -195,7 +196,7 @@ export default function WorksStack({ items, brandLabel, isArabic }: { items: Sta
               "aria-hidden": !isFront,
             };
             return item.href ? (
-              <a key={item.id} href={item.href} tabIndex={isFront ? 0 : -1} {...common}>{card}</a>
+              <a key={item.id} href={item.href} tabIndex={isFront ? 0 : -1} onClick={() => track("open", `work:${item.id}`)} {...common}>{card}</a>
             ) : (
               <article key={item.id} onClick={() => isFront && goTo((active + 1) % count)} {...common}>{card}</article>
             );

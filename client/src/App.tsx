@@ -3,6 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route, Switch, useLocation } from "wouter";
 import { Suspense, lazy, useEffect, useRef } from "react";
 import { capturePageView } from "@/lib/analytics";
+import { trackView } from "@/lib/behavior";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { TopLoader } from "./components/TopLoader";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -20,6 +21,7 @@ function ViewTracker() {
   const first = useRef(true);
   useEffect(() => {
     capturePageView(location);
+    trackView(location);
     // The first view of a page load carries the source: a utm_source tag, or the referring site's host.
     let body: Record<string, unknown> = {};
     if (first.current) {
