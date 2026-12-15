@@ -96,6 +96,17 @@ function HeatMap({ points }: { points: { x: number; y: number; pageHeight: numbe
   const rows = points.filter((point) => point.device === device);
   const heights = rows.map((point) => point.pageHeight).sort((a, b) => a - b);
   const height = heights.length ? heights[Math.floor(heights.length / 2)] : device === "desktop" ? 3000 : 2400;
+  // Clicks are grouped into 5% cells. The more clicks in a cell, the warmer and stronger it looks.
+  const cells = new Map<string, { x: number; y: number; count: number }>();
+  for (const point of rows) {
+    const cx = Math.min(19, Math.floor(point.x / 50));
+    const cy = Math.min(19, Math.floor(point.y / 50));
+    const key = `${cx}:${cy}`;
+    const cell = cells.get(key) ?? { x: cx, y: cy, count: 0 };
+    cell.count += 1;
+    cells.set(key, cell);
+  }
+  const maxCount = Math.max(1, ...Array.from(cells.values()).map((cell) => cell.count));
   const [scale, setScale] = useState(0.3);
   useEffect(() => {
     const element = frame.current;
@@ -115,14 +126,18 @@ function HeatMap({ points }: { points: { x: number; y: number; pageHeight: numbe
           <button type="button" onClick={() => setDevice("mobile")} className={`rounded-full px-4 py-2 text-sm font-bold ${device === "mobile" ? "bg-[#0d2b52] text-[#fff5df]" : "bg-slate-100"}`}>الجوال</button>
         </div>
       </div>
-      <p className="mb-4 text-sm text-slate-500">{rows.length} ضغطة في الفترة المختارة. كل نقطة تمثل ضغطة في موضعها على الصفحة.</p>
+      <p className="mb-4 text-sm text-slate-500">{rows.length} ضغطة في الفترة المختارة. المناطق الأحمر حيث يضغط الزوار أكثر.</p>
       {rows.length === 0 ? <p className="text-sm text-slate-500">لا توجد ضغطات بعد لهذا الجهاز</p> : (
         <div ref={frame} className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#fff5df]" style={{ height: height * scale }}>
           <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width, height, transform: `scale(${scale})` }}>
             <iframe src="/" title="الصفحة الرئيسية" tabIndex={-1} aria-hidden="true" className="h-full w-full border-0" style={{ width, height }} />
-            {rows.map((point, index) => (
-              <span key={index} className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f47763]/70 ring-2 ring-white" style={{ left: `${point.x / 10}%`, top: `${point.y / 10}%` }} />
-            ))}
+            <div className="absolute inset-0" style={{ filter: "blur(4px)" }}>
+              {Array.from(cells.values()).map((cell) => {
+                const heat = cell.count / maxCount;
+                const color = heat > 0.6 ? "244,119,99" : heat > 0.3 ? "255,180,80" : "255,228,157";
+                return <span key={`${cell.x}:${cell.y}`} className="absolute" style={{ left: `${cell.x * 5}%`, top: `${cell.y * 5}%`, width: "5%", height: "5%", background: `radial-gradient(circle, rgba(${color},${0.5 + 0.5 * heat}) 0%, rgba(${color},0) 75%)` }} />;
+              })}
+            </div>
           </div>
         </div>
       )}
