@@ -68,6 +68,7 @@
       "wouter@3.7.1": "patches/wouter@3.7.1.patch"
     },
     "overrides": {
+      "dompurify": ">=3.5.0",
       "tailwindcss>nanoid": "3.3.7",
       "proxy-addr": ">=2.0.8",
       "lodash": ">=4.18.0",
