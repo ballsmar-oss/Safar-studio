@@ -12,11 +12,15 @@ import { allowRequest } from "./rate-limit";
 const dayOf = (date = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(date);
 
 const eventInput = z.object({
-  kind: z.enum(["view", "pick", "open", "click", "time"]),
+  kind: z.enum(["view", "pick", "open", "click", "time", "heat"]),
   name: z.string().min(1).max(120).regex(/^[\w:./-]+$/),
   session: z.string().regex(/^[a-z0-9]{8,40}$/),
   value: z.number().int().min(0).max(3600000).optional(),
-});
+  // Heat points: position of a click as a share of the page (0 to 1000), and the page height in pixels.
+  x: z.number().int().min(0).max(1000).optional(),
+  y: z.number().int().min(0).max(1000).optional(),
+  pageHeight: z.number().int().min(100).max(50000).optional(),
+}).refine((e) => e.kind !== "heat" || (e.x !== undefined && e.y !== undefined && e.pageHeight !== undefined), "heat needs a position");
 
 const RETENTION_DAYS = 90;
 
@@ -28,12 +32,12 @@ export function registerBehaviorRoute(app: Express) {
     if (!allowRequest(`behavior:${ip}`, 120, 60 * 1000)) return res.status(429).end();
     const parsed = eventInput.safeParse(req.body);
     if (!parsed.success) return res.status(400).end();
-    const { kind, name, session, value } = parsed.data;
+    const { kind, name, session, value, x, y, pageHeight } = parsed.data;
     const day = dayOf();
     const ua = String(req.headers["user-agent"] ?? "");
     const visitor = createHash("sha256").update(`${ENV.settingsSecret}|${day}|${ip}|${ua}`).digest("hex").slice(0, 24);
     const device = /Mobi|Android|iPhone|iPad/i.test(ua) ? "mobile" : "desktop";
-    db.insert(behaviorEvents).values({ day, visitor, session, kind, name, value: value ?? null, device }).run();
+    db.insert(behaviorEvents).values({ day, visitor, session, kind, name, value: value ?? null, x: x ?? null, y: y ?? null, pageHeight: pageHeight ?? null, device }).run();
     res.status(204).end();
   });
 
@@ -83,5 +87,7 @@ export function getBehaviorStats(days: number) {
     opens: top("open", 10),
     clicks: top("click", 10),
     times,
+    heat: db.select({ x: behaviorEvents.x, y: behaviorEvents.y, pageHeight: behaviorEvents.pageHeight, device: behaviorEvents.device })
+      .from(behaviorEvents).where(and(ofKind("heat"), eq(behaviorEvents.name, "/"))).orderBy(desc(behaviorEvents.id)).limit(3000).all(),
   };
 }

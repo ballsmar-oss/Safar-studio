@@ -154,6 +154,9 @@ export const behaviorEvents = sqliteTable("behaviorEvents", {
   kind: text("kind").notNull(),
   name: text("name").notNull(),
   value: integer("value"),
+  x: integer("x"),
+  y: integer("y"),
+  pageHeight: integer("pageHeight"),
   device: text("device").notNull(),
   createdAt: createdAt(),
 });

@@ -25,6 +25,23 @@ export function track(kind: Kind, name: string, value?: number) {
 // Numbers in the path are grouped (/works/12 -> /works/:id) so the list stays readable.
 const pageName = (path: string) => path.split("?")[0].replace(/\/\d+(?=\/|$)/g, "/:id") || "/";
 
+function post(body: Record<string, unknown>) {
+  fetch("/api/behavior", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session: sessionId(), ...body }) }).catch(() => {});
+}
+
+// Heat map: where visitors click on the home page, as a share of the page size (0 to 1000).
+if (typeof document !== "undefined") {
+  document.addEventListener("click", (event) => {
+    if (window.location.pathname !== "/") return;
+    const root = document.documentElement;
+    const width = Math.max(root.scrollWidth, 1);
+    const height = Math.max(root.scrollHeight, 100);
+    const x = Math.min(1000, Math.max(0, Math.round((event.pageX / width) * 1000)));
+    const y = Math.min(1000, Math.max(0, Math.round((event.pageY / height) * 1000)));
+    post({ kind: "heat", name: "/", x, y, pageHeight: Math.min(50000, Math.round(height)) });
+  }, true);
+}
+
 let current: { name: string; started: number } | null = null;
 
 function flushTime() {

@@ -89,6 +89,47 @@ export default function Admin() {
   </div>;
 }
 
+function HeatMap({ points }: { points: { x: number; y: number; pageHeight: number; device: string }[] }) {
+  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const frame = useRef<HTMLDivElement>(null);
+  const width = device === "desktop" ? 1280 : 390;
+  const rows = points.filter((point) => point.device === device);
+  const heights = rows.map((point) => point.pageHeight).sort((a, b) => a - b);
+  const height = heights.length ? heights[Math.floor(heights.length / 2)] : device === "desktop" ? 3000 : 2400;
+  const [scale, setScale] = useState(0.3);
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const update = () => setScale(element.clientWidth / width);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [width]);
+  return (
+    <div className="rounded-3xl bg-white p-6 shadow-sm">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-black">أين يضغط الزوار في الصفحة الرئيسية</h3>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setDevice("desktop")} className={`rounded-full px-4 py-2 text-sm font-bold ${device === "desktop" ? "bg-[#0d2b52] text-[#fff5df]" : "bg-slate-100"}`}>الكمبيوتر</button>
+          <button type="button" onClick={() => setDevice("mobile")} className={`rounded-full px-4 py-2 text-sm font-bold ${device === "mobile" ? "bg-[#0d2b52] text-[#fff5df]" : "bg-slate-100"}`}>الجوال</button>
+        </div>
+      </div>
+      <p className="mb-4 text-sm text-slate-500">{rows.length} ضغطة في الفترة المختارة. كل نقطة تمثل ضغطة في موضعها على الصفحة.</p>
+      {rows.length === 0 ? <p className="text-sm text-slate-500">لا توجد ضغطات بعد لهذا الجهاز</p> : (
+        <div ref={frame} className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#fff5df]" style={{ height: height * scale }}>
+          <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width, height, transform: `scale(${scale})` }}>
+            <iframe src="/" title="الصفحة الرئيسية" tabIndex={-1} aria-hidden="true" className="h-full w-full border-0" style={{ width, height }} />
+            {rows.map((point, index) => (
+              <span key={index} className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f47763]/70 ring-2 ring-white" style={{ left: `${point.x / 10}%`, top: `${point.y / 10}%` }} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BehaviorPanel({ data, loading, days, onDays }: { data: any; loading: boolean; days: number; onDays: (days: number) => void }) {
   if (loading || !data) return <section className="rounded-3xl bg-white p-6 shadow-sm">جارٍ تحميل البيانات…</section>;
   const maxDaily = Math.max(1, ...data.daily.map((row: any) => Number(row.views)));
@@ -121,6 +162,7 @@ function BehaviorPanel({ data, loading, days, onDays }: { data: any; loading: bo
           <div className="flex h-40 items-end gap-1">{data.daily.map((row: any) => <div key={row.day} title={`${row.day}: ${row.views} مشاهدة، ${row.visitors} زائر`} className="flex-1 rounded-t-md bg-[#0d2b52]" style={{ height: `${Math.max(4, (Number(row.views) / maxDaily) * 100)}%` }} />)}</div>
         )}
       </div>
+      <HeatMap points={data.heat} />
       <div className="grid gap-5 xl:grid-cols-2">
         {ranked("أكثر الصفحات زيارة", data.pages)}
         {ranked("الخدمات التي اختارها الزوار", data.picks)}
