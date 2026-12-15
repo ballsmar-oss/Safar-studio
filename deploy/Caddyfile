@@ -1,6 +1,14 @@
 # /etc/caddy/Caddyfile — Caddy issues and renews the HTTPS certificate by itself.
 safarstudio.sa, www.safarstudio.sa {
 	encode zstd gzip
+	# Access log for monitoring: every request with its IP, path and status. Rotates at 50 MB and keeps 10 files.
+	log {
+		output file /var/log/caddy/safar-access.log {
+			roll_size 50mb
+			roll_keep 10
+		}
+		format json
+	}
 	request_body {
 		max_size 310MB
 	}
