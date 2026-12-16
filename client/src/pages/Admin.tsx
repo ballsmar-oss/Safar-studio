@@ -116,7 +116,8 @@ function HeatMap({ points }: { points: { x: number; y: number; pageHeight: numbe
         </div>
       </div>
       <p className="mb-4 text-sm text-slate-500">{rows.length} ضغطة في الفترة المختارة. كل فقاعة ضغطة. حيث تتجمع الفقاعات يكون الضغط أكثر.</p>
-      {rows.length === 0 ? <p className="text-sm text-slate-500">لا توجد ضغطات بعد لهذا الجهاز</p> : (
+      {rows.length === 0 && <p className="mb-3 text-sm text-slate-500">لا توجد ضغطات بعد لهذا الجهاز. ضغطاتك أنت كأدمن ما تنحسب.</p>}
+      {true && (
         <div ref={frame} className="relative flex w-full justify-center overflow-y-auto rounded-2xl border border-slate-200 bg-[#fff5df]" style={{ height: Math.min(height * scale, 1400) }}>
           <div className="pointer-events-none relative shrink-0" style={{ width: width * scale, height: height * scale }}>
           <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width, height, transform: `scale(${scale})` }}>
@@ -161,7 +162,7 @@ function BehaviorPanel({ data, loading, days, onDays }: { data: any; loading: bo
       <div className="rounded-3xl bg-white p-6 shadow-sm">
         <h3 className="mb-4 font-black">المشاهدات يومياً</h3>
         {data.daily.length === 0 ? <p className="text-sm text-slate-500">لا توجد بيانات بعد</p> : (
-          <div className="flex h-40 items-end gap-1">{data.daily.map((row: any) => <div key={row.day} title={`${row.day}: ${row.views} مشاهدة، ${row.visitors} زائر`} className="flex-1 rounded-t-md bg-[#0d2b52]" style={{ height: `${Math.max(4, (Number(row.views) / maxDaily) * 100)}%` }} />)}</div>
+          <div className="flex items-end gap-1" style={{ height: 160 }}>{data.daily.map((row: any) => <div key={row.day} title={`${row.day}: ${row.views} مشاهدة، ${row.visitors} زائر`} className="flex-1 rounded-t-md bg-[#0d2b52]" style={{ height: Math.max(4, Math.round((Number(row.views) / maxDaily) * 160)) }} />)}</div>
         )}
       </div>
       <HeatMap points={data.heat} />
