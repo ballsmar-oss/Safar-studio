@@ -11,11 +11,20 @@ sudo -u safar pnpm build
 systemctl restart safar
 systemctl is-active --quiet safar && echo "Safar updated and running."
 
-# Caddy: keep its config and the access-log folder in sync with the repository.
-# The new config is checked first, so a bad file never reaches the running server.
-mkdir -p /var/log/caddy
-chown caddy:caddy /var/log/caddy 2>/dev/null || true
-if caddy validate --config "$APP_DIR/deploy/Caddyfile" >/dev/null 2>&1 && ! cmp -s "$APP_DIR/deploy/Caddyfile" /etc/caddy/Caddyfile; then
-  cp "$APP_DIR/deploy/Caddyfile" /etc/caddy/Caddyfile
-  systemctl reload caddy && echo "Caddy config updated."
+# Caddy: the server's Caddyfile also holds other sites (safarlibrary), so it is never overwritten.
+# The Studio block is appended only when it is missing. A backup is kept, the result is validated,
+# and Caddy is reloaded only when validation passes; otherwise the backup is restored.
+CADDY="${CADDY_FILE:-/etc/caddy/Caddyfile}"
+if ! grep -q "safarstudio.sa" "$CADDY"; then
+  mkdir -p /var/log/caddy
+  chown caddy:caddy /var/log/caddy 2>/dev/null || true
+  cp "$CADDY" "$CADDY.bak"
+  printf '\n' >> "$CADDY"
+  cat "$APP_DIR/deploy/Caddyfile" >> "$CADDY"
+  if caddy validate --config "$CADDY" >/dev/null 2>&1; then
+    systemctl reload caddy && echo "Caddy: Studio block added and reloaded."
+  else
+    cp "$CADDY.bak" "$CADDY"
+    echo "Caddy: validation failed, previous file restored." >&2
+  fi
 fi
