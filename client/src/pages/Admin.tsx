@@ -90,6 +90,14 @@ export default function Admin() {
   </div>;
 }
 
+function pageLabel(page: string) {
+  if (page === "/") return "الرئيسية";
+  if (page === "/works") return "الأعمال";
+  if (page.startsWith("/works/")) return "صفحة العمل";
+  if (page.startsWith("/pay")) return "الدفع";
+  return page;
+}
+
 function HeatMap({ points, page, pages, onPage }: { points: { x: number; y: number; pageHeight: number; device: string }[]; page: string; pages: { page: string; count: number }[]; onPage: (page: string) => void }) {
   const [device, setDevice] = useState<"desktop" | "mobile">("mobile");
   const frame = useRef<HTMLDivElement>(null);
@@ -110,27 +118,32 @@ function HeatMap({ points, page, pages, onPage }: { points: { x: number; y: numb
   return (
     <div className="rounded-3xl bg-white p-6 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-black">أين يضغط الزوار في الصفحة الرئيسية</h3>
+        <h3 className="font-black">خريطة الضغط</h3>
         <div className="flex gap-2">
           <button type="button" onClick={() => setDevice("desktop")} className={`rounded-full px-4 py-2 text-sm font-bold ${device === "desktop" ? "bg-[#0d2b52] text-[#fff5df]" : "bg-slate-100"}`}>الكمبيوتر</button>
           <button type="button" onClick={() => setDevice("mobile")} className={`rounded-full px-4 py-2 text-sm font-bold ${device === "mobile" ? "bg-[#0d2b52] text-[#fff5df]" : "bg-slate-100"}`}>الجوال</button>
         </div>
       </div>
-      <div className="mb-4 flex flex-wrap gap-2">
-        {Array.from(new Set(["/", ...pages.map((row) => row.page)])).map((item) => (
-          <button key={item} type="button" onClick={() => onPage(item)} className={`rounded-full px-3 py-1 text-xs font-bold ${page === item ? "bg-[#0d2b52] text-[#fff5df]" : "bg-slate-100"}`}>{item}</button>
-        ))}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <span className="text-sm font-bold">الصفحة</span>
+        <select className={inputClass} value={page} onChange={(e) => onPage(e.target.value)}>
+          {Array.from(new Set(["/", ...pages.map((row) => row.page)])).map((item) => (
+            <option key={item} value={item}>{pageLabel(item)} ({pages.find((row) => row.page === item)?.count ?? 0})</option>
+          ))}
+        </select>
       </div>
-      <p className="mb-4 text-sm text-slate-500">{rows.length} ضغطة في الفترة المختارة. كل فقاعة ضغطة. حيث تتجمع الفقاعات يكون الضغط أكثر.</p>
+      <p className="mb-4 text-sm text-slate-500">{rows.length} نقرة. الأحمر = أكثر مكان ينضغط.</p>
       {rows.length === 0 && <p className="mb-3 text-sm text-slate-500">لا توجد ضغطات بعد لهذا الجهاز. ضغطاتك أنت كأدمن ما تنحسب.</p>}
       {true && (
         <div ref={frame} className="relative flex w-full justify-center overflow-y-auto rounded-2xl border border-slate-200 bg-[#fff5df]" style={{ height: Math.min(height * scale, 1400) }}>
           <div className="pointer-events-none relative shrink-0" style={{ width: width * scale, height: height * scale }}>
           <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width, height, transform: `scale(${scale})` }}>
             <iframe src={page.replace(":id", "1")} title={page} tabIndex={-1} aria-hidden="true" className="h-full w-full border-0" style={{ width, height }} />
-            {rows.map((point, index) => (
-              <span key={index} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${point.x / 10}%`, top: `${point.y / 10}%`, width: "16%", aspectRatio: "1 / 1", background: "radial-gradient(circle, rgba(90,150,230,0.55) 0%, rgba(120,200,170,0.35) 45%, rgba(90,150,230,0) 70%)" }} />
-            ))}
+            {rows.map((point, index) => {
+              const nearby = rows.reduce((count, other) => count + (Math.abs(other.x - point.x) < 60 && Math.abs(other.y - point.y) < 60 ? 1 : 0), 0);
+              const warm = nearby >= 4 ? "244,96,80" : nearby >= 2 ? "255,160,80" : "90,150,230";
+              return <span key={index} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${point.x / 10}%`, top: `${point.y / 10}%`, width: "16%", aspectRatio: "1 / 1", background: `radial-gradient(circle, rgba(${warm},0.55) 0%, rgba(${warm},0.25) 45%, rgba(${warm},0) 70%)` }} />;
+            })}
           </div>
           </div>
         </div>
