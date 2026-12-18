@@ -1,0 +1,1 @@
+ALTER TABLE `behaviorEvents` ADD `label` text;

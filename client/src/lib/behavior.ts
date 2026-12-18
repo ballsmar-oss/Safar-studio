@@ -16,30 +16,25 @@ function sessionId() {
   }
 }
 
+function post(body: Record<string, unknown>) {
+  fetch("/api/behavior", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session: sessionId(), ...body }) }).catch(() => {});
+}
+
 export function track(kind: Kind, name: string, value?: number) {
   if (typeof window === "undefined") return;
-  const body = JSON.stringify({ kind, name: name.slice(0, 120), session: sessionId(), ...(value !== undefined ? { value } : {}) });
-  fetch("/api/behavior", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body }).catch(() => {});
+  post({ kind, name: name.slice(0, 120), ...(value !== undefined ? { value } : {}) });
 }
 
 // Numbers in the path are grouped (/works/12 -> /works/:id) so the list stays readable.
 const pageName = (path: string) => path.split("?")[0].replace(/\/\d+(?=\/|$)/g, "/:id") || "/";
 
-function post(body: Record<string, unknown>) {
-  fetch("/api/behavior", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session: sessionId(), ...body }) }).catch(() => {});
-}
-
-// Heat map: where visitors click on the home page, as a share of the page size (0 to 1000).
-if (typeof document !== "undefined") {
-  document.addEventListener("click", (event) => {
-    if (window.location.pathname !== "/") return;
-    const root = document.documentElement;
-    const width = Math.max(root.scrollWidth, 1);
-    const height = Math.max(root.scrollHeight, 100);
-    const x = Math.min(1000, Math.max(0, Math.round((event.pageX / width) * 1000)));
-    const y = Math.min(1000, Math.max(0, Math.round((event.pageY / height) * 1000)));
-    post({ kind: "heat", name: "/", x, y, pageHeight: Math.min(50000, Math.round(height)) });
-  }, true);
+// Name of what was tapped: a data-track label, the aria label, the title, or the visible text. Never typed values.
+function elementLabel(target: Element | null) {
+  const el = target?.closest("[data-track], a, button, [role='button'], label, summary") ?? target;
+  if (!el) return "";
+  const explicit = el.getAttribute("data-track") || el.getAttribute("aria-label") || el.getAttribute("title");
+  const text = (el as HTMLElement).innerText || el.textContent || "";
+  return (explicit || text || el.tagName.toLowerCase()).replace(/\s+/g, " ").trim().slice(0, 80);
 }
 
 let current: { name: string; started: number } | null = null;
@@ -60,6 +55,20 @@ export function trackView(path: string) {
 }
 
 if (typeof document !== "undefined") {
+  // Every tap on the site: which page, what was tapped, and where on the page (as a share of the page size).
+  document.addEventListener("click", (event) => {
+    const page = pageName(window.location.pathname);
+    if (page.startsWith("/admin")) return;
+    const target = event.target as Element | null;
+    if (target?.closest("[data-nostat]")) return;
+    const root = document.documentElement;
+    const width = Math.max(root.scrollWidth, 1);
+    const height = Math.max(root.scrollHeight, 100);
+    const x = Math.min(1000, Math.max(0, Math.round((event.pageX / width) * 1000)));
+    const y = Math.min(1000, Math.max(0, Math.round((event.pageY / height) * 1000)));
+    post({ kind: "tap", name: page, label: elementLabel(target), x, y, pageHeight: Math.min(50000, Math.round(height)) });
+  }, true);
+
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flushTime();
     else if (current && !current.started) current.started = Date.now();

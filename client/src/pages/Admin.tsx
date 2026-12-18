@@ -24,7 +24,8 @@ export default function Admin() {
   const utils = trpc.useUtils();
   const dashboard = trpc.admin.dashboard.useQuery(undefined, { enabled: Boolean(isApprovedAdmin) });
   const [behaviorDays, setBehaviorDays] = useState(30);
-  const behavior = trpc.admin.behavior.useQuery({ days: behaviorDays }, { enabled: Boolean(isApprovedAdmin) });
+  const [behaviorPage, setBehaviorPage] = useState("/");
+  const behavior = trpc.admin.behavior.useQuery({ days: behaviorDays, page: behaviorPage }, { enabled: Boolean(isApprovedAdmin) });
   const integrationData = trpc.admin.integrationSettings.useQuery(undefined, { enabled: Boolean(isApprovedAdmin) });
   const integrationChecks = trpc.admin.checkIntegrations.useQuery(undefined, { enabled: Boolean(isApprovedAdmin), refetchOnWindowFocus: false });
   const saveContent = trpc.admin.saveContent.useMutation({ onSuccess: refresh, onError: (e) => toast.error(e.message) });
@@ -82,14 +83,14 @@ export default function Admin() {
         {tab === "leads" && <LeadsPanel leads={leads} onStatus={(id: number, status: "new" | "contacted" | "closed") => updateLead.mutate({ id, status })} onContractTest={(lead: any, template: string, attachmentUrl?: string) => sendContractTest(lead, template, attachmentUrl)} onPayment={(lead: any, template: string, service: string, amount: string) => { pendingEmail.current = { email: lead.email, name: lead.name, service, amount, template }; createPayment.mutate({ name: lead.name, email: lead.email, phone: lead.phone || undefined, service, description: lead.message || undefined, amount: Math.round(Number(amount) * 100) }); }} creating={createPayment.isPending} />}
         {tab === "payments" && <PaymentsPanel payments={payments} leads={leads} onSendLink={(item: any, template: string) => sendPaymentLink.mutate({ to: item.email, subject: `رابط الدفع — ${item.service}`, template, values: { name: item.name, email: item.email, service: item.service, amount: (item.amount / 100).toFixed(2), link: `${window.location.origin}/pay/${item.publicToken}` } })} sendingLink={sendPaymentLink.isPending} onCreate={(input: any, emailData: any) => { pendingEmail.current = emailData; createPayment.mutate(input); }} creating={createPayment.isPending} onContractTest={(lead: any, template: string, attachmentUrl?: string) => sendContractTest(lead, template, attachmentUrl)} onLeadStatus={(id: number, status: "new" | "contacted" | "closed") => updateLead.mutate({ id, status })} onStatus={(id: number, status: "pending" | "paid" | "failed" | "expired") => updatePayment.mutate({ id, status })} />}
         {tab === "settings" && <SettingsPanel form={settingsForm} setForm={setSettingsForm} current={integrationData.data} checks={integrationChecks.data} saving={saveSettings.isPending} testing={testEmail.isPending} onTestEmail={() => testEmail.mutate()} onSave={(event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); saveSettings.mutate({ ...settingsForm, smtpPort: settingsForm.smtpPort ? Number(settingsForm.smtpPort) : null }); }} />}
-        {tab === "behavior" && <BehaviorPanel data={behavior.data} loading={behavior.isLoading} days={behaviorDays} onDays={setBehaviorDays} />}
+        {tab === "behavior" && <BehaviorPanel data={behavior.data} loading={behavior.isLoading} days={behaviorDays} onDays={setBehaviorDays} page={behaviorPage} onPage={setBehaviorPage} />}
         {tab === "settings" && <DevicesPanel />}
       </main>
     </div>
   </div>;
 }
 
-function HeatMap({ points }: { points: { x: number; y: number; pageHeight: number; device: string }[] }) {
+function HeatMap({ points, page, pages, onPage }: { points: { x: number; y: number; pageHeight: number; device: string }[]; page: string; pages: { page: string; count: number }[]; onPage: (page: string) => void }) {
   const [device, setDevice] = useState<"desktop" | "mobile">("mobile");
   const frame = useRef<HTMLDivElement>(null);
   const width = device === "desktop" ? 1280 : 390;
@@ -115,13 +116,18 @@ function HeatMap({ points }: { points: { x: number; y: number; pageHeight: numbe
           <button type="button" onClick={() => setDevice("mobile")} className={`rounded-full px-4 py-2 text-sm font-bold ${device === "mobile" ? "bg-[#0d2b52] text-[#fff5df]" : "bg-slate-100"}`}>الجوال</button>
         </div>
       </div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {Array.from(new Set(["/", ...pages.map((row) => row.page)])).map((item) => (
+          <button key={item} type="button" onClick={() => onPage(item)} className={`rounded-full px-3 py-1 text-xs font-bold ${page === item ? "bg-[#0d2b52] text-[#fff5df]" : "bg-slate-100"}`}>{item}</button>
+        ))}
+      </div>
       <p className="mb-4 text-sm text-slate-500">{rows.length} ضغطة في الفترة المختارة. كل فقاعة ضغطة. حيث تتجمع الفقاعات يكون الضغط أكثر.</p>
       {rows.length === 0 && <p className="mb-3 text-sm text-slate-500">لا توجد ضغطات بعد لهذا الجهاز. ضغطاتك أنت كأدمن ما تنحسب.</p>}
       {true && (
         <div ref={frame} className="relative flex w-full justify-center overflow-y-auto rounded-2xl border border-slate-200 bg-[#fff5df]" style={{ height: Math.min(height * scale, 1400) }}>
           <div className="pointer-events-none relative shrink-0" style={{ width: width * scale, height: height * scale }}>
           <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width, height, transform: `scale(${scale})` }}>
-            <iframe src="/" title="الصفحة الرئيسية" tabIndex={-1} aria-hidden="true" className="h-full w-full border-0" style={{ width, height }} />
+            <iframe src={page.replace(":id", "1")} title={page} tabIndex={-1} aria-hidden="true" className="h-full w-full border-0" style={{ width, height }} />
             {rows.map((point, index) => (
               <span key={index} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${point.x / 10}%`, top: `${point.y / 10}%`, width: "16%", aspectRatio: "1 / 1", background: "radial-gradient(circle, rgba(90,150,230,0.55) 0%, rgba(120,200,170,0.35) 45%, rgba(90,150,230,0) 70%)" }} />
             ))}
@@ -133,7 +139,7 @@ function HeatMap({ points }: { points: { x: number; y: number; pageHeight: numbe
   );
 }
 
-function BehaviorPanel({ data, loading, days, onDays }: { data: any; loading: boolean; days: number; onDays: (days: number) => void }) {
+function BehaviorPanel({ data, loading, days, onDays, page, onPage }: { data: any; loading: boolean; days: number; onDays: (days: number) => void; page: string; onPage: (page: string) => void }) {
   if (loading || !data) return <section className="rounded-3xl bg-white p-6 shadow-sm">جارٍ تحميل البيانات…</section>;
   const maxDaily = Math.max(1, ...data.daily.map((row: any) => Number(row.views)));
   const mobile = Number(data.devices.find((row: any) => row.device === "mobile")?.visitors ?? 0);
@@ -165,8 +171,9 @@ function BehaviorPanel({ data, loading, days, onDays }: { data: any; loading: bo
           <div className="flex items-end gap-1" style={{ height: 160 }}>{data.daily.map((row: any) => <div key={row.day} title={`${row.day}: ${row.views} مشاهدة، ${row.visitors} زائر`} className="flex-1 rounded-t-md bg-[#0d2b52]" style={{ height: Math.max(4, Math.round((Number(row.views) / maxDaily) * 160)) }} />)}</div>
         )}
       </div>
-      <HeatMap points={data.heat} />
+      <HeatMap points={data.heat} page={page} pages={data.tapPages} onPage={onPage} />
       <div className="grid gap-5 xl:grid-cols-2">
+        {ranked("ما ضغط عليه الزوار في الموقع", data.taps.map((row: any) => ({ name: `${row.label || "بدون اسم"}  ·  ${row.page}`, label: `${row.count} ضغطة / ${row.visitors} زائر` })))}
         {ranked("أكثر الصفحات زيارة", data.pages)}
         {ranked("الخدمات التي اختارها الزوار", data.picks)}
         {ranked("الأعمال التي فتحها الزوار", data.opens)}

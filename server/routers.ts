@@ -114,7 +114,7 @@ export const appRouter = router({
   admin: router({
     storageUsage: adminProcedure.query(() => getStorageUsage()),
     visitStats: adminProcedure.query(() => getVisitStats()),
-    behavior: adminProcedure.input(z.object({ days: z.number().int().min(1).max(90).default(30) })).query(({ input }) => getBehaviorStats(input.days)),
+    behavior: adminProcedure.input(z.object({ days: z.number().int().min(1).max(90).default(30), page: z.string().min(1).max(120).default("/") })).query(({ input }) => getBehaviorStats(input.days, input.page)),
     dashboard: adminProcedure.query(() => ({ portfolio: listPortfolio(), testimonials: listTestimonials(), content: listContent(), leads: listLeads(), payments: listPaymentRequests() })),
     integrationSettings: adminProcedure.query(() => {
       const row = getSettings();
