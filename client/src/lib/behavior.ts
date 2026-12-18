@@ -28,13 +28,20 @@ export function track(kind: Kind, name: string, value?: number) {
 // Numbers in the path are grouped (/works/12 -> /works/:id) so the list stays readable.
 const pageName = (path: string) => path.split("?")[0].replace(/\/\d+(?=\/|$)/g, "/:id") || "/";
 
-// Name of what was tapped: a data-track label, the aria label, the title, or the visible text. Never typed values.
+// Name of what was tapped: a data-track label, the aria label, title, image text, or visible text, looking up through its parents.
+// Never typed values; a tap on plain artwork falls back to the nearest named parent.
 function elementLabel(target: Element | null) {
-  const el = target?.closest("[data-track], a, button, [role='button'], label, summary") ?? target;
-  if (!el) return "";
-  const explicit = el.getAttribute("data-track") || el.getAttribute("aria-label") || el.getAttribute("title");
-  const text = (el as HTMLElement).innerText || el.textContent || "";
-  return (explicit || text || el.tagName.toLowerCase()).replace(/\s+/g, " ").trim().slice(0, 80);
+  let el: Element | null = target;
+  for (let depth = 0; el && depth < 5; depth += 1, el = el.parentElement) {
+    const explicit = el.getAttribute("data-track") || el.getAttribute("aria-label") || el.getAttribute("title");
+    if (explicit) return explicit.replace(/\s+/g, " ").trim().slice(0, 80);
+    if (el.tagName === "IMG" && el.getAttribute("alt")) return (el.getAttribute("alt") || "").slice(0, 80);
+    if (el.tagName === "A" || el.tagName === "BUTTON") break;
+  }
+  const clickable = target?.closest("a, button, [role='button'], label, summary");
+  const text = clickable ? (clickable as HTMLElement).innerText || clickable.textContent || "" : "";
+  if (text.trim()) return text.replace(/\s+/g, " ").trim().slice(0, 80);
+  return (target?.tagName || "عنصر").toLowerCase();
 }
 
 let current: { name: string; started: number } | null = null;

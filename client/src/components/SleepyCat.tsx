@@ -51,7 +51,7 @@ export default function SleepyCat({ width, height, eyes, hit, label }: Props) {
 
   return (
     <>
-      <svg className={`sleepy-eyes${awake ? " is-open" : ""}`} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      <svg data-track="القطة النايمة" className={`sleepy-eyes${awake ? " is-open" : ""}`} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
         {eyes.map((eye, i) => (
           <g key={i}>
             <ellipse cx={eye.x} cy={eye.y} rx={eye.rx} ry={eye.ry} className="sleepy-white" />
