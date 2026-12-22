@@ -164,7 +164,7 @@ export default function Home() {
     <div className={`reference-site ${isArabic ? "is-arabic" : "is-english"}`} dir={isArabic ? "rtl" : "ltr"}>
       <div className="reference-topbar"><span>{copy.topbar}</span><span>{copy.places}</span></div>
       <header className="reference-header">
-        <a className="reference-brand" href="#top" data-track="شعار سفر"><img className={isArabic ? "reference-brand-logo wordmark-logo" : "reference-brand-logo"} src={isArabic ? "/brand/safar-logo.svg" : "/brand/safar-en.webp"} alt={isArabic ? "شعار سَفَر" : "SAFAR logo"} /></a>
+        <a className="reference-brand" href="#top" data-track="شعار سفر"><img className="reference-brand-logo" src={isArabic ? "/brand/safar-ar.webp" : "/brand/safar-en.webp"} alt={isArabic ? "شعار سَفَر" : "SAFAR logo"} /></a>
         <button className="reference-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="فتح القائمة">{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
         <nav className={menuOpen ? "reference-nav is-open" : "reference-nav"}>
           <a href="#top" onClick={() => setMenuOpen(false)}>{copy.home}</a><a href="#services" onClick={() => setMenuOpen(false)}>{copy.services}</a><a href="/works" onClick={() => setMenuOpen(false)}>{copy.work}</a><a href="#contact" onClick={() => setMenuOpen(false)}>{copy.contact}</a>
