@@ -164,7 +164,7 @@ export default function Home() {
     <div className={`reference-site ${isArabic ? "is-arabic" : "is-english"}`} dir={isArabic ? "rtl" : "ltr"}>
       <div className="reference-topbar"><span>{copy.topbar}</span><span>{copy.places}</span></div>
       <header className="reference-header">
-        <a className="reference-brand" href="#top" data-track="شعار سفر"><img className="reference-brand-logo" src={isArabic ? "/brand/safar-ar.webp" : "/brand/safar-en.webp"} alt={isArabic ? "شعار سَفَر" : "SAFAR logo"} /></a>
+        <a className="reference-brand" href="#top" data-track="شعار سفر">{isArabic ? (<span className="brand-lockup"><img className="brand-badge" src="/brand/safar-badge.png" alt="" /><img className="brand-word" src="/brand/safar-logo.svg" alt="شعار سَفَر" /></span>) : <img className="reference-brand-logo" src="/brand/safar-en.webp" alt="SAFAR logo" />}</a>
         <button className="reference-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="فتح القائمة">{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
         <nav className={menuOpen ? "reference-nav is-open" : "reference-nav"}>
           <a href="#top" onClick={() => setMenuOpen(false)}>{copy.home}</a><a href="#services" onClick={() => setMenuOpen(false)}>{copy.services}</a><a href="/works" onClick={() => setMenuOpen(false)}>{copy.work}</a><a href="#about" onClick={() => setMenuOpen(false)}>{isArabic ? "من نحن" : "About"}</a><a href="#contact" onClick={() => setMenuOpen(false)}>{copy.contact}</a><a className="reference-cta header-cta" href="#contact" onClick={() => setMenuOpen(false)}>{isArabic ? "ابدأ مشروعك" : "Start a project"}</a>
@@ -190,7 +190,7 @@ export default function Home() {
               </>
             )}
             <a className="reference-cta" href={isArabic ? "#contact" : "#services"}>{isArabic ? "ابدأ مشروعك" : copy.heroCta} <ArrowLeft size={17} /></a>
-            {isArabic && <img className="hero-team-art" src="/brand/team-illustration.webp" alt="" width={660} height={640} />}
+            {isArabic && <img className="hero-team-art" src="/brand/team-illustration.webp" alt="" width={1080} height={1080} />}
             <div className="pick-hint" aria-hidden="true">
               <div className="pick-cat-box" data-track="قطة الصفحة الرئيسية"><img className="pick-cat" src="/brand/cat.webp" alt="" /><SleepyCat width={257} height={212} eyes={PICK_CAT_EYES} hit={{ left: "0%", top: "0%", width: "100%", height: "100%" }} label={isArabic ? "القطة تصحى" : "Wake the cat"} /><span className="zz zz-1">z</span><span className="zz zz-2">z</span><span className="zz zz-3">Z</span></div>
               
