@@ -178,7 +178,7 @@ export default function Home() {
             <div className="hand-note">Good ideas<br />work.</div>
             {isArabic ? (
               <>
-                <h1>فريق إبداعي<br /><span>معك من البداية</span></h1>
+                <h1>فريق إبداعي<br /><span>من البداية</span></h1>
                 <div className="coral-underline" />
                 <p>نحو حلول تصميمية وتسويقية تصنع فرقًا.</p>
               </>
