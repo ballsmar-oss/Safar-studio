@@ -668,3 +668,6 @@ button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),selec
 
 /* Arabic headings use the Mirza Bold file as it is: no synthetic extra weight, no negative tracking, no text shadow. */
 .is-arabic .reference-hero-copy h1, .is-arabic .reference-hero-copy h1 span, .is-arabic .work-heading h2, .is-arabic .proof-heading h2, .is-arabic .contact-intro h2 { font-weight:700 !important; letter-spacing:0 !important; text-shadow:none !important; }
+
+/* Arabic hero: no coral line under the headline. */
+.is-arabic .reference-hero-copy h1::after { display:none !important; }
