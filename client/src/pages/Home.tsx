@@ -173,18 +173,19 @@ export default function Home() {
       </header>
 
       <main id="top">
+        {isArabic && (
+          <section className="team-banner" aria-label="فريق سَفَر الإبداعي">
+            <a href="#contact" style={{ display: "block", maxWidth: 1080, margin: "0 auto" }}>
+              <img src="/brand/team-banner.webp" alt="فريق إبداعي معك من البداية، نحو حلول تصميمية وتسويقية تصنع فرقًا" width={1080} height={680} style={{ width: "100%", height: "auto", display: "block" }} />
+            </a>
+          </section>
+        )}
         <section id="services" className="reference-hero">
           <div className="reference-hero-copy">
             <div className="hand-note">Good ideas<br />work.</div>
-            {isArabic ? (
-              <img className="hero-team" src="/brand/team-banner.webp" alt="فريق إبداعي معك من البداية، نحو حلول تصميمية وتسويقية تصنع فرقًا" width={1080} height={680} style={{ display: "block", width: "100%", maxWidth: 560, height: "auto", margin: "0 0 24px" }} />
-            ) : (
-              <>
-                <h1>{text("hero.a", copy.heroA)}<br /><span>{text("hero.b", copy.heroB)}</span><br />{text("hero.c", copy.heroC)}</h1>
-                <div className="coral-underline" />
-                <p>{text("hero.lead", copy.heroLead)}</p>
-              </>
-            )}
+            <h1>{text("hero.a", copy.heroA)}<br /><span>{text("hero.b", copy.heroB)}</span><br />{text("hero.c", copy.heroC)}</h1>
+            <div className="coral-underline" />
+            <p>{text("hero.lead", copy.heroLead)}</p>
             <a className="reference-cta" href="#services">{copy.heroCta} <ArrowLeft size={17} /></a>
             <div className="pick-hint" aria-hidden="true">
               <div className="pick-cat-box" data-track="قطة الصفحة الرئيسية"><img className="pick-cat" src="/brand/cat.webp" alt="" /><SleepyCat width={257} height={212} eyes={PICK_CAT_EYES} hit={{ left: "0%", top: "0%", width: "100%", height: "100%" }} label={isArabic ? "القطة تصحى" : "Wake the cat"} /><span className="zz zz-1">z</span><span className="zz zz-2">z</span><span className="zz zz-3">Z</span></div>
