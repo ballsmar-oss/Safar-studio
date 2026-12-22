@@ -69,6 +69,8 @@
     },
     "overrides": {
       "dompurify": ">=3.5.0",
+      "mysql2": ">=3.25.0",
+      "semver": ">=7.8.6",
       "tailwindcss>nanoid": "3.3.7",
       "proxy-addr": ">=2.0.8",
       "lodash": ">=4.18.0",
