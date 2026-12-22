@@ -173,13 +173,6 @@ export default function Home() {
       </header>
 
       <main id="top">
-        {isArabic && (
-          <section className="team-banner" aria-label="فريق سَفَر الإبداعي">
-            <a href="#contact" style={{ display: "block", maxWidth: 1080, margin: "0 auto" }}>
-              <img src="/brand/team-banner.webp" alt="فريق إبداعي معك من البداية، نحو حلول تصميمية وتسويقية تصنع فرقًا" width={1080} height={680} style={{ width: "100%", height: "auto", display: "block" }} />
-            </a>
-          </section>
-        )}
         <section id="services" className="reference-hero">
           <div className="reference-hero-copy">
             <div className="hand-note">Good ideas<br />work.</div>
