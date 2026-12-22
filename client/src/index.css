@@ -675,3 +675,7 @@ button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),selec
 
 /* Arabic hero: remove the decorative stroke drawn above the headline. */
 .is-arabic .reference-hero::before { display:none !important; }
+
+/* Footer lockup: same badge and wordmark as the header, a little smaller. */
+.brand-lockup-footer .brand-badge { height:64px; }
+.brand-lockup-footer .brand-word { height:46px; }
