@@ -649,3 +649,6 @@ button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),selec
 /* Cover fills its frame exactly: cropped to fit, never squashed, and no padding from the default frame styles. */
 .phone-preview.phone-preview--systems:has(> .phone-preview-cover) { display:block; padding:0; border:0; }
 .phone-preview .phone-preview-cover { position:absolute; left:0; top:0; width:100% !important; height:100% !important; max-width:none; object-fit:cover !important; margin:0; padding:0; border:0; display:block; }
+
+/* Arabic header: the sun-and-word logo, no frame, centred and sized to the header. */
+.reference-brand-logo.wordmark-logo { width:auto !important; height:58px !important; max-width:none !important; max-height:none !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; object-fit:contain !important; object-position:center !important; grid-row:1 / span 2; display:block; }
