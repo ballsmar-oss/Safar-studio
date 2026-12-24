@@ -1,5 +1,5 @@
 # /etc/caddy/Caddyfile — Caddy issues and renews the HTTPS certificate by itself.
-safarstudio.sa, www.safarstudio.sa {
+safarstudio.sa {
 	encode zstd gzip
 	# Access log for monitoring: every request with its IP, path and status. Rotates at 50 MB and keeps 10 files.
 	log {
@@ -13,4 +13,9 @@ safarstudio.sa, www.safarstudio.sa {
 		max_size 310MB
 	}
 	reverse_proxy 127.0.0.1:3000
+}
+
+# www goes to the one address, so search engines see a single site.
+www.safarstudio.sa {
+	redir https://safarstudio.sa{uri} permanent
 }
